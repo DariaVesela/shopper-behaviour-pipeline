@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from fastavro import parse_schema
 
-from schemas.event import InvalidEventError, load_event_schema, validate_event
+from schemas.event import EventType, InvalidEventError, load_event_schema, validate_event
 
 
 def valid_event() -> dict[str, Any]:
@@ -88,3 +88,9 @@ def test_optional_field_may_be_empty_or_missing(field: str) -> None:
     event = valid_event()
     del event[field]
     validate_event(event)
+
+
+def test_event_type_names_exactly_the_schema_event_types() -> None:
+    event_type_field = next(f for f in load_event_schema()["fields"] if f["name"] == "event_type")
+
+    assert [member.value for member in EventType] == event_type_field["type"]["symbols"]

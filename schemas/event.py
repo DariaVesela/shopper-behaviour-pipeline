@@ -5,6 +5,7 @@ Every component validates events here; none re-declares the fields.
 
 import json
 from collections.abc import Mapping
+from enum import StrEnum
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,15 @@ from fastavro import parse_schema
 from fastavro.validation import ValidationError, validate
 
 EVENT_SCHEMA_PATH = Path(__file__).with_name("event.avsc")
+
+
+class EventType(StrEnum):
+    """The event types in the event schema; members compare equal to an event's value."""
+
+    VIEW = "view"
+    CART_ADD = "cart"
+    CART_REMOVAL = "remove_from_cart"
+    PURCHASE = "purchase"
 
 
 class InvalidEventError(ValueError):

@@ -14,6 +14,7 @@ Real-time behavioural analytics on a replayed e-commerce clickstream: each shopp
 | `dbt/` | dbt models for the silver and gold layers (batch) |
 | `infra/terraform/` | GCP infrastructure |
 | `docker/` | Docker Compose stack for local Kafka, Connect, Prometheus and Grafana |
+| `classification/` | Session features and the shopper-type rules, in pure Python for Beam |
 | `config/` | Shared pipeline settings read by both dbt and Beam |
 | `schemas/` | The event schema shared by every component |
 | `grafana/` | Provisioned data sources and dashboards |
@@ -92,6 +93,7 @@ schemas.event.InvalidEventError: invalid event: required field 'event_id' is mis
 - **Budget in the billing account's currency.** The monthly budget is 10 units with alerts at 50%, 90% and 100%. The Budgets API rejects any currency other than the billing account's own, so Terraform leaves it unset rather than hard-coding dollars.
 - **Destroy keeps APIs and data.** `make tf-destroy` leaves the APIs on, since turning one off can break things outside this config, and refuses to delete a data bucket that still holds files.
 - **Service account keys never touch Terraform.** Terraform creates the accounts, but the keys are made by `make keys` with `gcloud`, so no private key is ever stored in Terraform state. Each account gets only the roles on the resources it uses, added by the change that creates each resource; BigQuery Job User is the one project-wide role, for Grafana and Beam, since BigQuery has nothing narrower.
+- **One Python version of the shopper-type rules.** `classification/shopper_type.py` turns a session's events into features and checks the six rules in order; the Beam job will call it and the dbt models will mirror it in SQL. A stream can deliver events in any order and more than once, so it counts each event ID once and sorts by event time itself; events in the same second go in funnel order (View, Cart add, Cart removal, Purchase), then by event ID. Views before buying stop at the first Cart add or Purchase, whichever comes first. The Deal-hunter share counts each View with a price above 0 and a category reference price, so repeat views of one product count each time; a price of 0 or less is treated as missing. A property-based test checks the guarantees on random sessions and thresholds: a session with a Purchase is always a buyer or a Hesitator, and a Bounce is only a few Views.
 - **Kafka in KRaft mode, topics created explicitly.** One local broker with no ZooKeeper. Automatic topic creation is off, so a misspelt topic name fails instead of silently creating a new topic.
 - **Kafka metrics through an exporter.** A Kafka exporter turns topic offsets and consumer-group lag into Prometheus metrics, limited to `events` and `events-dlq`, so Kafka's internal topics add no noise. The record rate is a Prometheus recording rule over the offsets, so dashboards don't each repeat the query.
 
