@@ -1,0 +1,17 @@
+[
+  {"name": "event_id", "type": "STRING", "mode": "REQUIRED", "description": "Stable identity derived from the source file name and CSV record number."},
+  {"name": "ingest_path", "type": "INT64", "mode": "REQUIRED", "description": "How the event entered the pipeline, as the position of its symbol in event.avsc: 0 stream (replay), 1 backfill."},
+  {"name": "event_time", "type": "STRING", "mode": "REQUIRED", "description": "When the shopper acted, as text in the source format: YYYY-MM-DD HH:MM:SS UTC. Typed in silver."},
+  {"name": "event_type", "type": "INT64", "mode": "REQUIRED", "description": "The event type, as the position of its symbol in event.avsc: 0 view, 1 cart, 2 remove_from_cart, 3 purchase."},
+  {"name": "product_id", "type": "INT64", "mode": "REQUIRED", "description": "The product the event is about."},
+  {"name": "category_id", "type": "INT64", "mode": "NULLABLE", "description": "The product's category."},
+  {"name": "category_code", "type": "STRING", "mode": "NULLABLE", "description": "The category's name; empty in most source rows."},
+  {"name": "brand", "type": "STRING", "mode": "NULLABLE", "description": "The product's brand."},
+  {"name": "price", "type": "FLOAT64", "mode": "NULLABLE", "description": "The product's price at the time of the event, as in the source (0 or less in some rows)."},
+  {"name": "user_id", "type": "INT64", "mode": "REQUIRED", "description": "The shopper."},
+  {"name": "user_session", "type": "STRING", "mode": "NULLABLE", "description": "The source session, used only to compare against derived sessions."},
+  {"name": "subscription_name", "type": "STRING", "mode": "NULLABLE", "description": "Pub/Sub subscription that wrote the row; null for backfilled rows."},
+  {"name": "message_id", "type": "STRING", "mode": "NULLABLE", "description": "Pub/Sub message ID; null for backfilled rows."},
+  {"name": "publish_time", "type": "TIMESTAMP", "mode": "NULLABLE", "description": "When the message was published to Pub/Sub; null for backfilled rows."},
+  {"name": "attributes", "type": "JSON", "mode": "NULLABLE", "description": "Pub/Sub message attributes; null for backfilled rows."}
+]
