@@ -4,10 +4,12 @@ The replayer, the backfill and the data profile all read the source files throug
 event comes out the same whichever path reads it.
 """
 
+import csv
 import os
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from schemas.event import EVENT_TIME_FORMAT, IngestPath, InvalidEventError, validate_event
@@ -40,6 +42,27 @@ _COLUMN_TYPES: dict[str, Callable[[str], Any]] = {
 
 # The source files' columns, in file order.
 SOURCE_COLUMNS = tuple(_COLUMN_TYPES)
+
+
+def source_records(path: Path) -> Iterator[tuple[int, dict[str | None, Any]]]:
+    """Each CSV record of a source file after its header, with its record number.
+
+    Records are numbered from 1 as csv.reader yields them, which is what the event ID recipe
+    counts: a blank line is an empty record and still takes a number (csv.DictReader would skip
+    it and shift every later ID). Each record is a dict shaped as csv.DictReader makes one: a
+    column the record lacks is None, and extra values are listed under the key None.
+    """
+    with path.open(newline="", encoding="utf-8") as source:
+        records = csv.reader(source)
+        header = next(records, None)
+        if header is None:
+            return
+        for record_number, values in enumerate(records, start=1):
+            record: dict[str | None, Any] = dict(zip(header, values, strict=False))
+            record.update(dict.fromkeys(header[len(values) :]))
+            if len(values) > len(header):
+                record[None] = values[len(header) :]
+            yield record_number, record
 
 
 def event_from_source_row(

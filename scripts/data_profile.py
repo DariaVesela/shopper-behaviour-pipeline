@@ -3,7 +3,6 @@
 Run with `make profile` after `make data`.
 """
 
-import csv
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,7 +10,7 @@ from pathlib import Path
 import duckdb
 
 from schemas.event import IngestPath, InvalidEventError
-from schemas.source_row import SOURCE_COLUMNS, event_from_source_row
+from schemas.source_row import SOURCE_COLUMNS, event_from_source_row, source_records
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RAW_DATA_DIR = REPO_ROOT / "data" / "raw"
@@ -157,20 +156,19 @@ def _profile_file(path: Path, invalid: _InvalidRows) -> FileProfile:
     rows = 0
     first = last = previous = None
     in_order = True
-    with path.open(newline="", encoding="utf-8") as source:
-        for record_number, record in enumerate(csv.DictReader(source), start=1):
-            rows += 1
-            try:
-                event = event_from_source_row(record, path, record_number, IngestPath.BACKFILL)
-            except InvalidEventError as error:
-                invalid.add(InvalidRow(path.name, record_number, error.field, str(error)))
-                continue
-            event_time = event["event_time"]
-            if previous is not None and event_time < previous:
-                in_order = False
-            previous = event_time
-            first = event_time if first is None else min(first, event_time)
-            last = event_time if last is None else max(last, event_time)
+    for record_number, record in source_records(path):
+        rows += 1
+        try:
+            event = event_from_source_row(record, path, record_number, IngestPath.BACKFILL)
+        except InvalidEventError as error:
+            invalid.add(InvalidRow(path.name, record_number, error.field, str(error)))
+            continue
+        event_time = event["event_time"]
+        if previous is not None and event_time < previous:
+            in_order = False
+        previous = event_time
+        first = event_time if first is None else min(first, event_time)
+        last = event_time if last is None else max(last, event_time)
     return FileProfile(path.name, rows, first, last, in_order)
 
 

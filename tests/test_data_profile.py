@@ -1,35 +1,9 @@
 """Tests for the source data profile."""
 
-import csv
 from pathlib import Path
 
-from schemas.source_row import SOURCE_COLUMNS
 from scripts.data_profile import FileProfile, profile_source_files, render_profile
-
-
-def row(time: str, event_type: str = "view", **changes: str) -> list[str]:
-    """A source row at `time` (HH:MM:SS on 2019-10-01); `changes` overrides other columns."""
-    values = {
-        "event_time": f"2019-10-01 {time} UTC",
-        "event_type": event_type,
-        "product_id": "100",
-        "category_id": "1487580005134238553",
-        "category_code": "",
-        "brand": "runail",
-        "price": "5.00",
-        "user_id": "1",
-        "user_session": "s1",
-    } | changes
-    return [values[column] for column in SOURCE_COLUMNS]
-
-
-def write_source(folder: Path, name: str, rows: list[list[str]]) -> Path:
-    path = folder / name
-    with path.open("w", newline="", encoding="utf-8") as source:
-        writer = csv.writer(source)
-        writer.writerow(SOURCE_COLUMNS)
-        writer.writerows(rows)
-    return path
+from tests.source_files import row, write_source
 
 
 def test_each_file_has_its_rows_date_range_and_whether_it_is_sorted(tmp_path: Path) -> None:

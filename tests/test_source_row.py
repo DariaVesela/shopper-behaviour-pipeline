@@ -1,10 +1,12 @@
 """Tests for turning a row of the source CSV files into an Event."""
 
+from pathlib import Path
+
 import pytest
 
 from schemas.event import IngestPath, InvalidEventError
 from schemas.event_id import event_id
-from schemas.source_row import event_from_source_row
+from schemas.source_row import SOURCE_COLUMNS, event_from_source_row, source_records
 
 
 def source_row(**changes: str) -> dict[str, str]:
@@ -89,3 +91,18 @@ def test_a_row_with_too_many_fields_is_rejected() -> None:
 
     with pytest.raises(InvalidEventError, match="more fields"):
         event_from_source_row(row, "2019-Oct.csv", 1, IngestPath.STREAM)
+
+
+def test_source_records_are_numbered_as_csv_reader_yields_them_counting_blank_lines(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "2019-Oct.csv"
+    header = ",".join(SOURCE_COLUMNS)
+    first = "2019-10-01 00:00:01 UTC,view,1,,,,,7,"
+    second = "2019-10-01 00:00:02 UTC,view,2,,,,,7,"
+    source.write_text(f"{header}\n{first}\n\n{second}\n", encoding="utf-8")
+
+    numbered = [(number, record.get("product_id")) for number, record in source_records(source)]
+
+    # The blank line is record 2 (an empty record), so the second event is record 3.
+    assert numbered == [(1, "1"), (2, None), (3, "2")]
