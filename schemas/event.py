@@ -16,6 +16,19 @@ from fastavro.validation import ValidationError, validate
 EVENT_SCHEMA_PATH = Path(__file__).with_name("event.avsc")
 
 
+# Event times as the source data writes them, e.g. "2019-10-01 00:00:05 UTC". Text in this exact
+# form sorts in time order. The schema types event_time as a plain string; source rows are
+# checked against this format when they are read (schemas/source_row.py).
+EVENT_TIME_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
+
+
+class IngestPath(StrEnum):
+    """How an event entered the pipeline; members compare equal to an event's value."""
+
+    STREAM = "stream"
+    BACKFILL = "backfill"
+
+
 class EventType(StrEnum):
     """The event types in the event schema; members compare equal to an event's value."""
 
@@ -26,9 +39,12 @@ class EventType(StrEnum):
 
 
 class InvalidEventError(ValueError):
-    """An event that does not match the event schema. `field` names the first bad field."""
+    """An event that does not match the event schema.
 
-    def __init__(self, field: str, reason: str) -> None:
+    `field` names the first bad field, or is None when the source row as a whole is wrong.
+    """
+
+    def __init__(self, field: str | None, reason: str) -> None:
         super().__init__(f"invalid event: {reason}")
         self.field = field
 

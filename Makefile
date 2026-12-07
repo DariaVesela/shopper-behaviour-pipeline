@@ -1,5 +1,5 @@
 .PHONY: help lint format test test-integration dbt-vars up down logs clean \
-	tf-init tf-check tf-plan tf-apply tf-destroy keys
+	tf-init tf-check tf-plan tf-apply tf-destroy keys data profile
 
 # make -C and recursive make print "Entering directory" to stdout, which would corrupt dbt-vars.
 MAKEFLAGS += --no-print-directory
@@ -15,11 +15,19 @@ format: ## Fix lint issues and format the code
 	uv run ruff check --fix .
 	uv run ruff format .
 
-test: ## Run the unit tests
-	uv run pytest
+test: ## Run the unit tests (installs every component's dependency group)
+	uv run --all-groups pytest
 
 test-integration: ## Run the integration tests (needs Docker)
-	uv run pytest -m integration
+	uv run --all-groups pytest -m integration
+
+KAGGLE_DATASET := mkechinov/ecommerce-events-history-in-cosmetics-shop
+
+data: ## Download the source dataset into data/raw/ (needs a Kaggle token: ~/.kaggle/access_token or kaggle.json)
+	uv run --group data kaggle datasets download $(KAGGLE_DATASET) --path data/raw --unzip
+
+profile: ## Profile data/raw/ and write docs/data-profile.md (takes several minutes)
+	uv run --group data python -m scripts.data_profile
 
 dbt-vars: ## Print config/pipeline.yaml as the JSON dbt takes through --vars
 	@uv run --quiet python -m config.pipeline

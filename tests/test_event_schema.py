@@ -5,7 +5,13 @@ from typing import Any
 import pytest
 from fastavro import parse_schema
 
-from schemas.event import EventType, InvalidEventError, load_event_schema, validate_event
+from schemas.event import (
+    EventType,
+    IngestPath,
+    InvalidEventError,
+    load_event_schema,
+    validate_event,
+)
 
 
 def valid_event() -> dict[str, Any]:
@@ -94,3 +100,9 @@ def test_event_type_names_exactly_the_schema_event_types() -> None:
     event_type_field = next(f for f in load_event_schema()["fields"] if f["name"] == "event_type")
 
     assert [member.value for member in EventType] == event_type_field["type"]["symbols"]
+
+
+def test_ingest_path_names_exactly_the_schema_ingest_paths() -> None:
+    ingest_path_field = next(f for f in load_event_schema()["fields"] if f["name"] == "ingest_path")
+
+    assert [member.value for member in IngestPath] == ingest_path_field["type"]["symbols"]

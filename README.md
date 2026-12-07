@@ -32,6 +32,15 @@ make lint test
 
 Each component has its own dependency group, installed only when needed (for example `uv sync --group replayer`). `make help` lists every target.
 
+The source data is the [eCommerce Events History in Cosmetics Shop](https://www.kaggle.com/datasets/mkechinov/ecommerce-events-history-in-cosmetics-shop) dataset from Kaggle: about 20M events, Oct 2019 to Feb 2020, one CSV file per month. It is never committed. Downloading it needs a Kaggle API token (kaggle.com → Settings → API → Create New Token, saved as `~/.kaggle/access_token`, or `~/.kaggle/kaggle.json` for an older token, readable only by you).
+
+```sh
+make data       # downloads the monthly CSV files into data/raw/ (about 2.4 GB unzipped)
+make profile    # checks every row against the event schema and rewrites docs/data-profile.md
+```
+
+[docs/data-profile.md](docs/data-profile.md) shows what the data holds and lists the data-quality issues silver has to handle.
+
 Local services run in Docker (Docker Desktop or Docker Engine with Compose v2):
 
 ```sh

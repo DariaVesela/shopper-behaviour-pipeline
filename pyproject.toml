@@ -21,6 +21,11 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+data = [
+    "duckdb>=2.0.1",
+    "kaggle>=2.2.5",
+    "six>=1.17.0",  # kaggle 2.2.5 imports six without declaring it
+]
 
 [tool.uv]
 package = false

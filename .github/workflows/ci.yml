@@ -13,7 +13,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --all-groups
       - name: Lint
         run: make lint
       - name: Test
@@ -37,7 +37,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --all-groups
       - name: Integration tests
         run: make test-integration
       - name: Show service logs on failure

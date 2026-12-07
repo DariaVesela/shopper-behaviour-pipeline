@@ -11,10 +11,7 @@ from enum import StrEnum
 from typing import Any
 
 from config.pipeline import PipelineConfig
-from schemas.event import EventType
-
-# Event times as the source data writes them, e.g. "2019-10-01 00:00:05 UTC".
-EVENT_TIME_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
+from schemas.event import EVENT_TIME_FORMAT, EventType
 
 # How events in the same second are ordered: the usual order of a shopper's steps.
 _FUNNEL_POSITION = {
