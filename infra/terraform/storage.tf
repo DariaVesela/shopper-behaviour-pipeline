@@ -22,3 +22,8 @@ resource "google_storage_bucket" "data" {
 
   depends_on = [google_project_service.api]
 }
+
+output "data_bucket" {
+  description = "The data bucket's name, e.g. for make backfill-prepare."
+  value       = google_storage_bucket.data.name
+}

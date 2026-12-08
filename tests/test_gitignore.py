@@ -27,6 +27,7 @@ def is_ignored(path: str) -> bool:
     "path",
     [
         "data/raw/2019-Oct.csv",
+        "data/backfill/2019-Oct.avro",
         "secrets/kafka-connect.json",
         "infra/terraform/terraform.tfvars",
         "infra/terraform/.terraform/providers.lock",

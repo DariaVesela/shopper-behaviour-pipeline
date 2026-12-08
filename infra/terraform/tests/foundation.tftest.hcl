@@ -51,6 +51,15 @@ run "data_bucket_is_private_and_regional" {
   }
 }
 
+run "outputs_the_data_bucket_name" {
+  command = plan
+
+  assert {
+    condition     = output.data_bucket == "test-project-data"
+    error_message = "The data_bucket output should give the data bucket's name."
+  }
+}
+
 run "data_bucket_expires_only_tmp_objects_after_7_days" {
   command = plan
 

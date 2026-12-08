@@ -78,6 +78,8 @@ created secrets/grafana.json
 created secrets/kafka-connect.json
 ```
 
+The history is backfilled from Avro files in the data bucket. `make backfill-prepare` converts each monthly CSV in `data/raw/` into `data/backfill/<month>.avro` (deflate-compressed, `ingest_path` backfill) and uploads them to `backfill/` in the data bucket, replacing any earlier upload. Each event gets the same event ID as when it is replayed. A source record that is not a valid event stops the run, since the backfill must hold the whole history.
+
 ### Example output
 
 The shared pipeline config, as the JSON that dbt receives through `--vars`:
