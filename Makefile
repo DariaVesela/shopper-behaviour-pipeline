@@ -1,5 +1,5 @@
 .PHONY: help lint format test test-integration dbt-vars up down logs clean \
-	tf-init tf-check tf-plan tf-apply tf-destroy keys data profile backfill-prepare
+	tf-init tf-check tf-plan tf-apply tf-destroy keys data profile backfill-prepare replay
 
 # make -C and recursive make print "Entering directory" to stdout, which would corrupt dbt-vars.
 MAKEFLAGS += --no-print-directory
@@ -34,6 +34,11 @@ backfill-prepare: tf-init ## Convert data/raw/ to Avro files in data/backfill/ a
 	uv run python -m backfill.prepare
 	bucket=$$($(TF) output -raw data_bucket) && \
 		gcloud storage cp data/backfill/*.avro "gs://$$bucket/backfill/"
+
+REPLAY_ARGS ?= --from 2019-10-01 --to 2019-10-02 --speed 60
+
+replay: ## Replay history into local Kafka (make up first); options: REPLAY_ARGS='--from .. --to .. --speed|--fast [--max-rate N]'
+	uv run --group replayer python -m replayer $(REPLAY_ARGS)
 
 dbt-vars: ## Print config/pipeline.yaml as the JSON dbt takes through --vars
 	@uv run --quiet python -m config.pipeline

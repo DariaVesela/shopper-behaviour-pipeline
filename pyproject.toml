@@ -13,7 +13,9 @@ dependencies = [
 # One group per component, so running one part never installs another's dependencies.
 # Later tickets add packages to their component's group.
 [dependency-groups]
-replayer = []
+replayer = [
+    "confluent-kafka>=2.16.2",
+]
 beam = []
 dbt = []
 dev = [

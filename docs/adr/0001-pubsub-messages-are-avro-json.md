@@ -23,6 +23,7 @@ Everything that publishes Events to Pub/Sub serialises them with fastavro's `jso
 
 ## Consequences
 
-- The replayer (and anything else that publishes) depends on fastavro's JSON encoder, not just its validator.
+- The replayer (and anything else that publishes) depends on fastavro's JSON encoder (`schemas.event.encode_avro_json`), not just its validator.
+- The replayer writes the same Avro-JSON to Kafka, so Kafka Connect can forward each message to Pub/Sub unchanged.
 - Consumers reading Pub/Sub messages directly see the wrapped form (`{"string": "shiseido"}`), so they must decode with the schema (fastavro's `json_reader`) rather than read the JSON as-is. A BigQuery subscription using the topic schema does unwrap the unions into plain columns, but writes enums as symbol positions (ADR 0002).
 - A hand-written test message must use the wrapped form, or it is rejected at publish time.

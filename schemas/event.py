@@ -3,14 +3,16 @@
 Every component validates events here; none re-declares the fields.
 """
 
+import io
 import json
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from fastavro import parse_schema
+from fastavro import json_writer, parse_schema
 from fastavro.validation import ValidationError, validate
 
 EVENT_SCHEMA_PATH = Path(__file__).with_name("event.avsc")
@@ -63,6 +65,21 @@ def _parsed_event_schema() -> dict[str, Any]:
 @cache
 def _event_field_names() -> frozenset[str]:
     return frozenset(field["name"] for field in load_event_schema()["fields"])
+
+
+def parse_event_time(event_time: str) -> datetime:
+    """An event time in EVENT_TIME_FORMAT as a UTC datetime."""
+    return datetime.strptime(event_time, EVENT_TIME_FORMAT).replace(tzinfo=UTC)
+
+
+def encode_avro_json(event: Mapping[str, Any]) -> bytes:
+    """`event` as Avro-JSON, the only JSON form Pub/Sub accepts for the event schema (ADR 0001).
+
+    A non-null value of an optional field is wrapped in its type, e.g. {"string": "shiseido"}.
+    """
+    buffer = io.StringIO()
+    json_writer(buffer, _parsed_event_schema(), [event])
+    return buffer.getvalue().rstrip("\n").encode()
 
 
 def validate_event(event: Mapping[str, Any]) -> None:
