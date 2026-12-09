@@ -55,3 +55,12 @@ run "bronze_events_cannot_be_deleted_by_terraform" {
     error_message = "bronze.events should have deletion protection on."
   }
 }
+
+run "outputs_the_bronze_events_table_id" {
+  command = plan
+
+  assert {
+    condition     = output.bronze_events_table == "test-project.bronze.events"
+    error_message = "The bronze_events_table output should be project.bronze.events."
+  }
+}

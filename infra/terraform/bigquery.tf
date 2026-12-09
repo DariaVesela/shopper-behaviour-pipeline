@@ -34,3 +34,8 @@ resource "google_bigquery_table" "bronze_events" {
 
   deletion_protection = true
 }
+
+output "bronze_events_table" {
+  description = "bronze.events as project.dataset.table, e.g. for make backfill-load."
+  value       = "${var.project_id}.${google_bigquery_table.bronze_events.dataset_id}.${google_bigquery_table.bronze_events.table_id}"
+}

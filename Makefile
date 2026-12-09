@@ -1,5 +1,5 @@
 .PHONY: help lint format test test-integration dbt-vars up down logs clean \
-	tf-init tf-check tf-plan tf-apply tf-destroy keys data profile backfill-prepare replay
+	tf-init tf-check tf-plan tf-apply tf-destroy keys data profile backfill-prepare backfill-load replay
 
 # make -C and recursive make print "Entering directory" to stdout, which would corrupt dbt-vars.
 MAKEFLAGS += --no-print-directory
@@ -34,6 +34,10 @@ backfill-prepare: tf-init ## Convert data/raw/ to Avro files in data/backfill/ a
 	uv run python -m backfill.prepare
 	bucket=$$($(TF) output -raw data_bucket) && \
 		gcloud storage cp data/backfill/*.avro "gs://$$bucket/backfill/"
+
+backfill-load: tf-init ## Replace the backfill rows in bronze.events with the files from make backfill-prepare
+	table=$$($(TF) output -raw bronze_events_table) && bucket=$$($(TF) output -raw data_bucket) && \
+		uv run --group backfill python -m backfill.load --table "$$table" --files "gs://$$bucket/backfill/*.avro"
 
 REPLAY_ARGS ?= --from 2019-10-01 --to 2019-10-02 --speed 60
 

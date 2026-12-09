@@ -67,6 +67,13 @@ def _event_field_names() -> frozenset[str]:
     return frozenset(field["name"] for field in load_event_schema()["fields"])
 
 
+def enum_positions(field_name: str) -> dict[str, int]:
+    """Each symbol of the event schema's enum field `field_name`, with its position: the number
+    bronze stores for it (ADR 0002)."""
+    (field,) = (field for field in load_event_schema()["fields"] if field["name"] == field_name)
+    return {symbol: position for position, symbol in enumerate(field["type"]["symbols"])}
+
+
 def parse_event_time(event_time: str) -> datetime:
     """An event time in EVENT_TIME_FORMAT as a UTC datetime."""
     return datetime.strptime(event_time, EVENT_TIME_FORMAT).replace(tzinfo=UTC)

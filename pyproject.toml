@@ -28,6 +28,9 @@ data = [
     "kaggle>=2.2.5",
     "six>=1.17.0",  # kaggle 2.2.5 imports six without declaring it
 ]
+backfill = [
+    "google-cloud-bigquery>=3.47.1",
+]
 
 [tool.uv]
 package = false
