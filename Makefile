@@ -29,11 +29,13 @@ data: ## Download the source dataset into data/raw/ (needs a Kaggle token: ~/.ka
 profile: ## Profile data/raw/ and write docs/data-profile.md (takes several minutes)
 	uv run --group data python -m scripts.data_profile
 
-# Uploading overwrites the same object names, so a re-run replaces the files rather than adding.
-backfill-prepare: tf-init ## Convert data/raw/ to Avro files in data/backfill/ and upload them to the data bucket
+# The bucket's backfill/ is made to match data/backfill/, deleting files whose source has gone,
+# because backfill-load loads every file there.
+backfill-prepare: tf-init ## Convert data/raw/ to Avro files in data/backfill/ and sync them to the data bucket
 	uv run python -m backfill.prepare
 	bucket=$$($(TF) output -raw data_bucket) && \
-		gcloud storage cp data/backfill/*.avro "gs://$$bucket/backfill/"
+		gcloud storage rsync data/backfill "gs://$$bucket/backfill" \
+			--delete-unmatched-destination-objects --exclude='.*\.partial$$'
 
 backfill-load: tf-init ## Replace the backfill rows in bronze.events with the files from make backfill-prepare
 	table=$$($(TF) output -raw bronze_events_table) && bucket=$$($(TF) output -raw data_bucket) && \

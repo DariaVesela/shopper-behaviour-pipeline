@@ -1,6 +1,6 @@
 """Prepare the backfill: convert each source CSV into an Avro file of events.
 
-Run with `make backfill-prepare`, which then uploads the files to the data bucket.
+Run with `make backfill-prepare`, which then makes the bucket's backfill/ match data/backfill/.
 """
 
 from collections.abc import Iterator
@@ -53,6 +53,18 @@ def prepare_backfill_file(source: Path, out_dir: Path) -> PreparedFile:
     return PreparedFile(path, events.count)
 
 
+def prepare_backfill(sources: list[Path], out_dir: Path) -> list[PreparedFile]:
+    """Prepare a file in `out_dir` for each of `sources`, then remove any other .avro file
+    there, so out_dir holds exactly the current history: the upload mirrors it, and a month
+    whose source is gone must not be loaded again."""
+    prepared = [prepare_backfill_file(source, out_dir) for source in sources]
+    current = {file.path for file in prepared}
+    for path in out_dir.glob("*.avro"):
+        if path not in current:
+            path.unlink()
+    return prepared
+
+
 class _CountedEvents:
     """The backfill events of one source file, counting them as they are read."""
 
@@ -75,12 +87,11 @@ class _CountedEvents:
 
 
 def main() -> None:
-    """Prepare an Avro file in data/backfill/ for every source CSV in data/raw/."""
+    """Prepare data/backfill/ from every source CSV in data/raw/."""
     sources = sorted(RAW_DATA_DIR.glob("*.csv"))
     if not sources:
         raise SystemExit("no CSV files in data/raw/: run `make data` first")
-    for source in sources:
-        prepared = prepare_backfill_file(source, BACKFILL_DIR)
+    for prepared in prepare_backfill(sources, BACKFILL_DIR):
         print(f"wrote {prepared.path.relative_to(REPO_ROOT)}: {prepared.record_count:,} events")
 
 

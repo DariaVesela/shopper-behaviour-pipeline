@@ -39,6 +39,11 @@ def test_the_files_are_read_through_an_external_table_defined_for_the_job() -> N
     assert f"FROM {BACKFILL_FILES}" in load_script(TABLE)
 
 
+def test_the_job_is_capped_well_above_a_reruns_cost_so_a_mistake_cannot_bill_much_more() -> None:
+    # A re-run of the full history bills about 4.3 GB.
+    assert query_job_config(FILES).maximum_bytes_billed == 10 * 1024**3
+
+
 def test_enum_names_become_their_event_schema_positions_and_an_unknown_name_fails() -> None:
     insert = statements(load_script(TABLE))[2]
 
@@ -103,8 +108,8 @@ def test_the_load_reports_the_rows_its_delete_and_insert_affected() -> None:
     assert load_backfill(client, TABLE, FILES) == (5, 7)
 
 
-def test_a_missing_count_fails_rather_than_reporting_zero() -> None:
+def test_a_missing_count_fails_rather_than_reporting_zero_and_says_the_load_committed() -> None:
     client = FakeClient([FakeJob("DELETE", 5)])
 
-    with pytest.raises(MissingCountError, match="INSERT"):
+    with pytest.raises(MissingCountError, match=r"INSERT.*committed"):
         load_backfill(client, TABLE, FILES)

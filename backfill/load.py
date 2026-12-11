@@ -4,7 +4,7 @@ backfill.
 Run with `make backfill-load`, after `make backfill-prepare`. It uses your application-default
 login (`gcloud auth application-default login`).
 
-One BigQuery script does it, in a transaction, so a failed run leaves the old backfill in place:
+One BigQuery script does it, in a transaction, so a failed script leaves the old backfill in place:
 it deletes the backfill rows (the only delete allowed in bronze), then inserts every event from
 the files, read through an external table defined for the job. It is a query rather than a free
 load job because bronze stores `event_type` and `ingest_path` as their event.avsc positions
@@ -15,7 +15,8 @@ Cost: the insert reads the files once (about 1.1 GB). bronze.events is partition
 arrived and has no partition column, so the delete cannot be limited to the backfill's
 partitions; clustering by ingest_path keeps it to the blocks holding backfill rows, but a delete
 bills the whole rows it removes, so a re-run bills about 4.3 GB in all (measured on the full
-history). That is under 0.5% of BigQuery's free 1 TB of queries a month.
+history). That is under 0.5% of BigQuery's free 1 TB of queries a month; the job is capped at
+10 GiB, so a mistake fails rather than billing much more.
 """
 
 import argparse
@@ -30,14 +31,20 @@ logger = logging.getLogger(__name__)
 # The name the script reads the Avro files by: an external table defined only for the job.
 BACKFILL_FILES = "backfill_files"
 
+# The most the job may bill. A re-run of the full history bills about 4.3 GB, so this stops a
+# mistake (a wildcard matching more files, a doubled backfill) before it bills much more.
+MAX_BYTES_BILLED = 10 * 1024**3
+
 
 def query_job_config(files: str) -> bigquery.QueryJobConfig:
     """The job settings for the load script: BACKFILL_FILES is the Avro `files` (a gs:// URI,
-    which may end in a wildcard). BigQuery has no temporary external table in a script, so the
-    job defines it."""
+    which may end in a wildcard), and the job bills at most MAX_BYTES_BILLED. BigQuery has no
+    temporary external table in a script, so the job defines it."""
     external = bigquery.ExternalConfig("AVRO")
     external.source_uris = [files]
-    return bigquery.QueryJobConfig(table_definitions={BACKFILL_FILES: external})
+    return bigquery.QueryJobConfig(
+        table_definitions={BACKFILL_FILES: external}, maximum_bytes_billed=MAX_BYTES_BILLED
+    )
 
 
 def load_script(table: str) -> str:
@@ -78,7 +85,8 @@ def _bronze_value(field: str) -> str:
 
 
 class MissingCountError(RuntimeError):
-    """BigQuery did not report how many rows a statement of the load script affected."""
+    """BigQuery did not report how many rows a statement of the load script affected. It is
+    checked after the script, so the load itself has committed."""
 
 
 def load_backfill(client: bigquery.Client, table: str, files: str) -> tuple[int, int]:
@@ -91,7 +99,10 @@ def load_backfill(client: bigquery.Client, table: str, files: str) -> tuple[int,
     }
     for statement in ("DELETE", "INSERT"):
         if counts.get(statement) is None:
-            raise MissingCountError(f"BigQuery reported no row count for the {statement}")
+            raise MissingCountError(
+                f"BigQuery reported no row count for the {statement}; the load committed, "
+                "so check bronze's backfill rows by query"
+            )
     return counts["DELETE"], counts["INSERT"]
 
 
